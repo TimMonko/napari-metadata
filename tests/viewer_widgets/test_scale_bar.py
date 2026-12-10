@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 from napari.components._viewer_constants import CanvasPosition
+from napari.settings import get_settings
 
 from napari_metadata.viewer_widgets._base import ViewerComponentBase
 from napari_metadata.viewer_widgets._scale_bar import (
@@ -109,6 +110,25 @@ class TestScaleBarFontSize:
         component.load_entries()
 
         assert component.value_widgets[0].value() == 14.0
+
+    def test_load_entries_shows_global_font_size_when_unset(
+        self, viewer_model, parent_widget, monkeypatch
+    ):
+        # napari 0.10+ defaults font_size to None (use the global setting);
+        # older napari rejects None, so stand in for the overlay.
+        unset = SimpleNamespace(font_size=None)
+        monkeypatch.setattr(
+            ScaleBarFontSize, 'scale_bar', property(lambda self: unset)
+        )
+        component = ScaleBarFontSize(viewer_model, parent_widget)
+
+        component.load_entries()
+
+        assert (
+            component.value_widgets[0].value()
+            == get_settings().appearance.font_size
+        )
+        assert unset.font_size is None
 
     def test_load_entries_applies_tooltip(self, viewer_model, parent_widget):
         component = ScaleBarFontSize(viewer_model, parent_widget)
